@@ -211,7 +211,11 @@ export async function createHub(store,env={}){
       username=str(username,16,3);need(/^[A-Za-z0-9_]+$/.test(username),'Username: letters, numbers, underscore');str(password,100,8);
       const low=username.toLowerCase();need(!names.has(low)&&low!=='bot','Username is taken');
       let role='player';
-      if(low==='jerron'){need(env.OWNER_KEY&&ownerKey===env.OWNER_KEY,'This username is reserved for the owner. Enter the correct owner key.');role='owner';}
+      if(low==='jerron'){
+        const real=String(env.OWNER_KEY||'').trim(),typed=String(ownerKey||'').trim();
+        need(real,'Server problem: OWNER_KEY is missing. Add it under Runtime variables and secrets, then Deploy.');
+        need(typed,'Owner key box is empty. Enter your owner key.');
+        need(typed===real,'OWNER_KEY is on the server, but what you typed does not match it.');role='owner';}
       const k='reg:'+s.ip+day(),n=fails.get(k)||0;need(n<8,'Too many new accounts today');fails.set(k,n+1);
       const id=rand(8),salt=rand();names.set(low,id);
       const u={id,username:role==='owner'?'Jerron':username,name:str(name||username,24,1),bio:'',role,salt,pw:await hashPw(password,salt),sessions:[],created:Date.now(),lastSeen:Date.now(),
