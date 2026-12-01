@@ -1,13 +1,14 @@
 // Peer-to-peer voice chat (WebRTC). The game server only relays the connection setup.
 import {call} from './net.js';
 import {toast,ask,S} from './ui.js';
-const CONF={iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]};
+const baseIce=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}];
+export const iceConf=()=>{let t=null;try{t=JSON.parse(localStorage.getItem('cs_turn')||'null');}catch{}return{iceServers:t&&t.urls?[...baseIce,t]:baseIce};};
 let pc,stream,gid,state='off',pending=[],change=()=>{},asking=false;
 export const onChange=f=>change=f;export const status=()=>state;
 const set=s=>{state=s;change();};
 const sig=data=>call('rtc',{id:gid,data}).catch(e=>toast(e.message));
 async function mic(){if(!navigator.mediaDevices?.getUserMedia)throw new Error('Voice needs HTTPS and a microphone');try{stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});}catch{throw new Error('Microphone permission was not granted');}}
-function peer(){pc=new RTCPeerConnection(CONF);stream.getTracks().forEach(t=>pc.addTrack(t,stream));
+function peer(){pc=new RTCPeerConnection(iceConf());stream.getTracks().forEach(t=>pc.addTrack(t,stream));
   pc.onicecandidate=e=>e.candidate&&sig({type:'ice',c:e.candidate});
   pc.ontrack=e=>{const a=document.getElementById('voice');a.srcObject=e.streams[0];a.play().catch(()=>{});};
   pc.onconnectionstatechange=()=>{if(pc?.connectionState==='connected')set('on');if(pc?.connectionState==='failed'){toast('Voice could not connect on this network');stop(true);}};}

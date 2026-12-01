@@ -84,3 +84,9 @@ It works in bot games and private friend duels only, so tell your friend when yo
 - One server object serves everyone. It suits a small community, not thousands of players at once.
 - Anti-cheat cannot detect a player using an outside chess engine.
 - Not included yet: the "future features" from your design (tournaments, puzzles, academy, replay viewer, and so on).
+
+## Season 2 additions
+- **Global chat:** polls, reactions, edit, hold a message to open its menu (react, edit, delete, pin for owner), voice messages, mentions, code blocks (triple backticks) and tap-to-copy snippets (double backticks), slow mode, owner-only chat. Admin commands: `ownerchat on|off`, `slow <seconds>`.
+- **Admins:** the owner can run `addadmin <user>` / `deladmin <user>`. Admins can moderate (ban, kick, mute, announce, chat tools) but cannot change economy or settings. No number limits on admin values.
+- **New tabs:** Chess Book, Puzzles, Coaches, Community (groups with chat), Add Friends (player list), Notifications, Invite, Fix (voice check + TURN settings), Cheat (owner).
+- **Also:** gamemode presets, 50+ new shop items, social links in bio, uncapped levels and ranks, glass and blur beta toggles in Settings (off by default).

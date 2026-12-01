@@ -10,7 +10,7 @@ import {S,$,esc,toast,actions,modal,closeModal,ask,avatar,title,boardCols,pieceC
 let sel=-1,flipped=false,els=[],shown=[],unread=0,ticker,received=0,resultShown='',cheatKey='';
 export const myColor=g=>g.white.id===S.me.id?'w':g.black.id===S.me.id?'b':null;
 const state=g=>({board:g.board,turn:g.turn,cas:g.cas,ep:g.ep,half:g.half,full:g.full});
-const cheatAllowed=g=>S.me.role==='owner'&&myColor(g)&&(g.mode==='bot'||g.mode==='friend');
+const cheatAllowed=g=>S.me.role==='owner'&&myColor(g)&&(g.mode==='bot'||g.mode==='friend'||g.mode==='ranked');
 const isFlipped=()=>(myColor(S.game)==='b')!==flipped;
 const pos=i=>{const j=isFlipped()?63-i:i;return[j%8,j>>3];};
 const place=(el,i)=>{const[x,y]=pos(i);el.style.transform=`translate3d(${x*100}%,${y*100}%,0)`;};

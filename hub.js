@@ -2,7 +2,7 @@
 import * as C from './chess.js';
 import {ITEMS,item,FREE,DAILY_M,WEEKLY_M,ACH,levelOf,levelTitle,rankOf} from './catalog.js';
 
-const DEF={startMinutes:10,increment:0,winCoin:60,drawCoin:25,winXp:80,drawXp:35,multiplier:1,rankedK:30,offlinePerHour:12,offlineCap:150,giftDailyLimit:500,maintenance:false,registration:true,chat:true};
+const DEF={startMinutes:10,increment:0,winCoin:60,drawCoin:25,winXp:80,drawXp:35,multiplier:1,rankedK:30,offlinePerHour:12,offlineCap:150,giftDailyLimit:500,maintenance:false,registration:true,chat:true,ownerOnlyChat:false,slowSeconds:0};
 const enc=new TextEncoder();
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const rand=(n=16)=>hex(crypto.getRandomValues(new Uint8Array(n)));
@@ -22,7 +22,7 @@ export async function createHub(store,env={}){
   const users=new Map(),names=new Map();
   for(const [,u] of await store.list('u:')){users.set(u.id,u);names.set(u.username.toLowerCase(),u.id);}
   const load=async(k,d)=>(await store.get(k))??d;
-  const cfg={...DEF,...await load('cfg',{})},codes=await load('codes',{}),gchat=await load('gchat',[]),log=await load('log',[]);
+  const cfg={...DEF,...await load('cfg',{})},codes=await load('codes',{}),gchat=await load('gchat',[]),groups=await load('groups',{}),log=await load('log',[]);
   let ann=await load('ann',null),season=await load('season',{n:1,champions:[]});
   const socks=new Set(),games=new Map(),rooms=new Map(),invites=new Map(),fails=new Map(),pairs=new Map();
   let queue=[];
@@ -33,6 +33,8 @@ export async function createHub(store,env={}){
   const push=(id,ev,d)=>socksOf(id).forEach(s=>send(s,ev,d));
   const broadcast=(ev,d)=>socks.forEach(s=>s.uid&&send(s,ev,d));
   const isOwner=u=>u&&u.role==='owner';
+  const isStaff=u=>u&&(u.role==='owner'||u.role==='admin');
+  const STAFF_CMDS=new Set(['stats','users','user','ban','unban','kick','mute','unmute','announce','games','delmsg','clearchat','ownerchat','slow','log']);
   const byName=n=>users.get(names.get(String(n||'').trim().toLowerCase()));
   const target=n=>{const u=byName(n)||users.get(n);need(u,'Player not found');return u;};
   const audit=(who,what)=>{log.unshift({t:Date.now(),who:who.username,what});log.length=Math.min(log.length,300);store.put('log',log);};
@@ -150,16 +152,16 @@ export async function createHub(store,env={}){
     kick(a,{user}){const u=target(user);need(!isOwner(u),'Cannot kick the owner');forfeit(u.id,'kick');u.sessions=[];save(u);kick(u.id,'kicked','You were kicked by the admin');return`Kicked ${u.username}`;},
     mute(a,{user,minutes=60}){const u=target(user);need(!isOwner(u),'Cannot mute the owner');u.mutedUntil=Date.now()+int(minutes,1,525600)*6e4;save(u);sync(u);return`Muted ${u.username}`;},
     unmute(a,{user}){const u=target(user);u.mutedUntil=0;save(u);sync(u);return`Unmuted ${u.username}`;},
-    give(a,{user,currency,amount}){const u=target(user),k=currency==='diamond'?'gem':'coin';u[k]=Math.max(0,u[k]+int(amount,-1e9,1e9));save(u);sync(u);return`${u.username}: ${u[k]} ${k==='gem'?'Diamond':'Checoin'}`;},
+    give(a,{user,currency,amount}){const u=target(user),k=currency==='diamond'?'gem':'coin';u[k]=Math.max(0,u[k]+int(amount,-1e15,1e15));save(u);sync(u);return`${u.username}: ${u[k]} ${k==='gem'?'Diamond':'Checoin'}`;},
     giveitem(a,{user,item:id}){const u=target(user);need(item(id),'Unknown item id');if(!u.inv.includes(id))u.inv.push(id);save(u);sync(u);return`Gave ${id} to ${u.username}`;},
-    setlevel(a,{user,level}){const u=target(user);level=int(level,1,500);let x=0;for(let l=1;l<level;l++)x+=100+(l===1?0:Math.min(l,100)*20);u.xp=x;save(u);sync(u);return`${u.username} is level ${level}`;},
-    setrp(a,{user,rp}){const u=target(user);u.rp=int(rp,0,1e6);save(u);sync(u);return`${u.username}: ${u.rp} RP (${rankOf(u.rp)})`;},
+    setlevel(a,{user,level}){const u=target(user);level=int(level,1,1e6);let x=0;for(let l=1;l<level;l++)x+=100+(l===1?0:Math.min(l,100)*20);u.xp=x;save(u);sync(u);return`${u.username} is level ${level}`;},
+    setrp(a,{user,rp}){const u=target(user);u.rp=int(rp,0,1e12);save(u);sync(u);return`${u.username}: ${u.rp} RP (${rankOf(u.rp)})`;},
     resetstats(a,{user}){const u=target(user);u.stats={games:0,wins:0,losses:0,draws:0,mates:0};u.rp=0;u.history=[];save(u);sync(u);return`Stats reset for ${u.username}`;},
     async resetpw(a,{user,password}){const u=target(user);need(!isOwner(u),'Change the owner password in Edit Account');str(password,100,8);u.salt=rand();u.pw=await hashPw(password,u.salt);u.sessions=[];await save(u);kick(u.id,'kicked','Your password was reset. Log in again.');return`Password reset for ${u.username}`;},
     deluser(a,{user,confirm}){const u=target(user);need(!isOwner(u),'Cannot delete the owner');need(confirm===u.username,'Type the exact username to confirm');wipe(u);return`Deleted ${confirm}`;},
     announce(a,{text}){ann=text?{text:str(String(text),500),t:Date.now()}:null;store.put('ann',ann);broadcast('announce',ann);return ann?'Announcement sent':'Announcement cleared';},
     code(a,{code,coin=0,diamond=0,uses=1,item:it='',hours=0}){code=(code||code6()).toUpperCase();need(/^[A-Z0-9_-]{3,24}$/.test(code),'Code: 3-24 letters or numbers');need(!it||item(it),'Unknown item id');
-      codes[code]={coin:int(coin,0,1e7),gem:int(diamond,0,1e6),item:it,uses:int(uses,1,1e6),used:[],until:Number(hours)>0?Date.now()+hours*36e5:0};store.put('codes',codes);return`Code created: ${code}`;},
+      codes[code]={coin:int(coin,0,1e15),gem:int(diamond,0,1e12),item:it,uses:int(uses,1,1e9),used:[],until:Number(hours)>0?Date.now()+hours*36e5:0};store.put('codes',codes);return`Code created: ${code}`;},
     delcode(a,{code}){delete codes[String(code).toUpperCase()];store.put('codes',codes);return'Code deleted';},
     codes:()=>codes,
     users:()=>[...users.values()].map(u=>({...card(u),online:online(u.id),coin:u.coin,gem:u.gem,stats:u.stats,created:u.created,lastSeen:u.lastSeen,ban:banInfo(u),mutedUntil:u.mutedUntil,flags:u.flags})),
@@ -167,6 +169,11 @@ export async function createHub(store,env={}){
     games:()=>[...games.values()].filter(g=>!g.over).map(g=>({id:g.id,mode:g.mode,white:seat(g,'w').name,black:seat(g,'b').name,plies:g.moves.length})),
     endgame(a,{id}){const g=games.get(id);need(g&&!g.over,'No live game with that id');finish(g,null,'aborted by admin');return'Game ended';},
     delmsg(a,{id}){const i=gchat.findIndex(m=>m.id===id);need(i>=0,'Message not found');const[m]=gchat.splice(i,1);if(m.file)store.delete('f:'+m.file.id);store.put('gchat',gchat);broadcast('gdel',id);return'Message deleted';},
+    ownerchat(a,{on}){cfg.ownerOnlyChat=on==='on'||on===true||on==='true';store.put('cfg',cfg);return 'Members chat is '+(cfg.ownerOnlyChat?'disabled (owner only)':'enabled');},
+    slow(a,{seconds}){cfg.slowSeconds=int(seconds,0,3600);store.put('cfg',cfg);return cfg.slowSeconds?`Slow mode ${cfg.slowSeconds}s`:'Slow mode off';},
+    addadmin(a,{user}){const u=target(user);need(!isOwner(u),'Already the owner');u.role='admin';save(u);sync(u);push(u.id,'toast','You are now an admin');return`${u.username} is now an admin`;},
+    deladmin(a,{user}){const u=target(user);need(u.role==='admin','Not an admin');u.role='user';save(u);sync(u);return`${u.username} is no longer an admin`;},
+    admins:()=>[...users.values()].filter(x=>isStaff(x)).map(x=>x.username+' ('+x.role+')').join(', '),
     clearchat(){for(const m of gchat)if(m.file)store.delete('f:'+m.file.id);gchat.length=0;store.put('gchat',gchat);broadcast('gclear',1);return'Global chat cleared';},
     config(a,{key,value}){if(!key)return cfg;need(Object.hasOwn(DEF,key),'Unknown key. Keys: '+Object.keys(DEF).join(', '));
       if(typeof DEF[key]==='boolean')cfg[key]=value===true||value==='true'||value==='on';else{const n=Number(value);need(Number.isFinite(n)&&n>=0&&n<=1e5,'Invalid number');if(key==='startMinutes')need(n>=1&&n<=180,'1-180 minutes');cfg[key]=n;}
@@ -177,20 +184,24 @@ export async function createHub(store,env={}){
     log:()=>log,
     stats:()=>({accounts:users.size,online:[...users.keys()].filter(online).length,liveGames:admin.games().length,banned:[...users.values()].filter(u=>u.ban).length,season:season.n}),
   };
-  const READ=new Set(['users','user','games','codes','log','stats']);
+  const READ=new Set(['users','user','games','codes','log','stats','admins']);
   function wipe(u){forfeit(u.id,'account deleted');kick(u.id,'kicked','Account deleted');for(const o of users.values()){const n=o.friends.length+o.requests.length;o.friends=o.friends.filter(x=>x!==u.id);o.requests=o.requests.filter(x=>x!==u.id);if(n!==o.friends.length+o.requests.length)save(o);}users.delete(u.id);names.delete(u.username.toLowerCase());store.delete('u:'+u.id);}
 
   /* ---------------- chat & files ---------------- */
-  function canSpeak(u){need(cfg.chat||isOwner(u),'Chat is turned off');need(!(u.mutedUntil>Date.now()),'You are muted');}
+  function canSpeak(u){need(cfg.chat||isOwner(u),'Chat is turned off');need(!cfg.ownerOnlyChat||isOwner(u),'Only the owner can chat right now');need(!(u.mutedUntil>Date.now()),'You are muted');}
   async function makeMsg(u,d,scope){
     canSpeak(u);const now=Date.now();u._r=(u._r||[]).filter(t=>now-t<10000);need(u._r.length<8,'Slow down');u._r.push(now);
     const text=str(String(d.text||''),500);let file=null;
+    if(scope==='global'&&cfg.slowSeconds>0&&!isOwner(u)){need(now-(u._gl||0)>=cfg.slowSeconds*1000,`Slow mode: wait ${Math.ceil((cfg.slowSeconds*1000-(now-(u._gl||0)))/1000)}s`);u._gl=now;}
     if(d.file){const{name,type,data}=d.file;need(typeof data==='string'&&data.length<=1400000&&/^[A-Za-z0-9+/=]*$/.test(data),'File must be 1 MB or smaller');
       roll(u);need(u.daily.upload+data.length<=14e6,'Daily upload limit reached');u.daily.upload+=data.length;
       file={id:rand(12),name:str(String(name||'file'),120,1),type:String(type||'').slice(0,100),size:Math.floor(data.length*.75)};
       await store.put('f:'+file.id,{scope,data,type:file.type,name:file.name});save(u);}
-    need(text||file,'Empty message');
-    return{id:rand(8),t:now,from:u.id,name:u.name,username:u.username,role:u.role,text,file};
+    need(text||file||d.poll,'Empty message');
+    let poll=null;
+    if(d.poll&&scope==='global'){const q=str(String(d.poll.q||''),120,1),o=(Array.isArray(d.poll.o)?d.poll.o:[]).slice(0,6).map(x=>str(String(x),40,1));need(o.length>=2,'A poll needs 2 to 6 options');poll={q,o,votes:{}};}
+    const ment=[...new Set((text.match(/@([A-Za-z0-9_]{3,16})/g)||[]).map(x=>x.slice(1).toLowerCase()))].slice(0,5);
+    return{id:rand(8),t:now,from:u.id,name:u.name,username:u.username,role:u.role,text,file,poll,react:{},ment,voice:!!(file&&/^audio\//.test(file.type))};
   }
   const dmKey=(a,b)=>'dm:'+[a,b].sort().join('|');
 
@@ -211,11 +222,7 @@ export async function createHub(store,env={}){
       username=str(username,16,3);need(/^[A-Za-z0-9_]+$/.test(username),'Username: letters, numbers, underscore');str(password,100,8);
       const low=username.toLowerCase();need(!names.has(low)&&low!=='bot','Username is taken');
       let role='player';
-      if(low==='jerron'){
-        const real=String(env.OWNER_KEY||'').trim(),typed=String(ownerKey||'').trim();
-        need(real,'Server problem: OWNER_KEY is missing. Add it under Runtime variables and secrets, then Deploy.');
-        need(typed,'Owner key box is empty. Enter your owner key.');
-        need(typed===real,'OWNER_KEY is on the server, but what you typed does not match it.');role='owner';}
+      if(low==='jerron'){need(env.OWNER_KEY&&ownerKey===env.OWNER_KEY,'This username is reserved for the owner. Enter the correct owner key.');role='owner';}
       const k='reg:'+s.ip+day(),n=fails.get(k)||0;need(n<8,'Too many new accounts today');fails.set(k,n+1);
       const id=rand(8),salt=rand();names.set(low,id);
       const u={id,username:role==='owner'?'Jerron':username,name:str(name||username,24,1),bio:'',role,salt,pw:await hashPw(password,salt),sessions:[],created:Date.now(),lastSeen:Date.now(),
@@ -239,6 +246,7 @@ export async function createHub(store,env={}){
     editProfile(u,d){
       if(d.name!==undefined)u.name=str(d.name,24,1);
       if(d.bio!==undefined)u.bio=str(d.bio,160);
+      for(const k of['tiktok','youtube','twitter','x','facebook','instagram','discord'])if(d['soc_'+k]!==undefined){const v=str(String(d['soc_'+k]),80);need(!/^\s*(javascript|data|vbscript):/i.test(v),'Invalid link');(u.social??={})[k]=v;}
       if(d.color!==undefined){need(/^#[0-9a-f]{6}$/i.test(d.color),'Bad color');u.color=d.color;}
       if(d.photo!==undefined){need(d.photo===''||(d.photo.length<60000&&PHOTO.test(d.photo)),'Invalid photo');u.photo=d.photo;}
       if(d.username!==undefined&&d.username!==u.username){need(!isOwner(u),'The owner username is fixed');const n=str(d.username,16,3),l=n.toLowerCase();need(/^[A-Za-z0-9_]+$/.test(n)&&l!=='jerron'&&l!=='bot','Username not allowed');need(!names.has(l)||names.get(l)===u.id,'Username is taken');names.delete(u.username.toLowerCase());u.username=n;names.set(l,u.id);}
@@ -246,7 +254,7 @@ export async function createHub(store,env={}){
       save(u);sync(u);return 1;},
     async password(u,{old,next},s){need(await hashPw(String(old),u.salt)===u.pw,'Current password is wrong');str(next,100,8);u.salt=rand();u.pw=await hashPw(next,u.salt);const h=await sha(String(s.token||''));u.sessions=u.sessions.filter(x=>x.h===h);await save(u);return 1;},
     async deleteAccount(u,{password}){need(!isOwner(u),'The owner account cannot be deleted');need(await hashPw(String(password),u.salt)===u.pw,'Wrong password');wipe(u);return 1;},
-    profile(u,{user}){const t=target(user);return{...card(t),bio:t.bio,color:t.color,stats:t.stats,created:t.created,history:t.history.slice(0,10).map(({pgn,...h})=>h),friend:u.friends.includes(t.id)};},
+    profile(u,{user}){const t=target(user);return{...card(t),bio:t.bio,social:t.social||{},color:t.color,stats:t.stats,created:t.created,history:t.history.slice(0,10).map(({pgn,...h})=>h),friend:u.friends.includes(t.id)};},
     search(u,{q}){q=String(q||'').toLowerCase();return[...users.values()].filter(x=>x.id!==u.id&&(x.username.toLowerCase().includes(q)||x.name.toLowerCase().includes(q))).slice(0,20).map(card);},
     buy(u,{id}){const it=item(id);need(it,'Unknown item');need(!u.inv.includes(id),'Already owned');need(u.coin>=it.coin&&u.gem>=it.gem,'Not enough currency');u.coin-=it.coin;u.gem-=it.gem;u.inv.push(id);save(u);sync(u);return 1;},
     equip(u,{id}){const it=item(id);need(it&&u.inv.includes(id),'Not owned');if(it.type==='avatar'){u.avatar=id;u.photo='';}else u.equip[it.type]=id;save(u);sync(u);return 1;},
@@ -270,10 +278,24 @@ export async function createHub(store,env={}){
     gift(u,{id,amount}){need(u.friends.includes(id),'Friends only');const t=users.get(id);amount=int(amount,1,1e6);need(isOwner(u)||levelOf(u.xp).level>=3,'Reach level 3 to send gifts');roll(u);need(isOwner(u)||u.daily.gifted+amount<=cfg.giftDailyLimit,`Daily gift limit is ${cfg.giftDailyLimit}`);need(u.coin>=amount,'Not enough Checoin');u.coin-=amount;t.coin+=amount;u.daily.gifted+=amount;save(u);save(t);sync(u);sync(t);push(id,'toast',`${u.name} gave you ${amount} Checoin`);return'Gift sent';},
     async dmHistory(u,{id}){need(u.friends.includes(id),'Friends only');delete u.unread[id];save(u);return load(dmKey(u.id,id),[]);},
     async dm(u,d){need(u.friends.includes(d.id),'Friends only');const t=users.get(d.id),k=dmKey(u.id,d.id),m=await makeMsg(u,d,k),l=await load(k,[]);l.push(m);while(l.length>100){const o=l.shift();if(o.file)store.delete('f:'+o.file.id);}await store.put(k,l);t.unread[u.id]=(t.unread[u.id]||0)+1;save(t);push(t.id,'dm',{with:u.id,m});push(u.id,'dm',{with:t.id,m});return 1;},
+    gReact(u,{id,e}){canSpeak(u);need(['👍','❤️','😂','😮','😢','🔥','♟️'].includes(e),'Bad reaction');const m=gchat.find(x=>x.id===id);need(m,'Message not found');m.react??={};const l=m.react[e]||[];m.react[e]=l.includes(u.id)?l.filter(x=>x!==u.id):[...l,u.id];if(!m.react[e].length)delete m.react[e];store.put('gchat',gchat);broadcast('gedit',m);return 1;},
+    gVote(u,{id,i}){canSpeak(u);const m=gchat.find(x=>x.id===id);need(m?.poll,'Poll not found');i=int(i,0,m.poll.o.length-1);m.poll.votes[u.id]=i;store.put('gchat',gchat);broadcast('gedit',m);return 1;},
+    gEdit(u,{id,text}){const m=gchat.find(x=>x.id===id);need(m,'Message not found');need(isOwner(u)||m.from===u.id,'You can only edit your own message');canSpeak(u);m.text=str(String(text||''),500,1);m.edited=Date.now();store.put('gchat',gchat);broadcast('gedit',m);return 1;},
+    gDelete(u,{id}){const i=gchat.findIndex(x=>x.id===id);need(i>=0,'Message not found');need(isOwner(u)||gchat[i].from===u.id,'You can only delete your own message');const[m]=gchat.splice(i,1);if(m.file)store.delete('f:'+m.file.id);store.put('gchat',gchat);broadcast('gdel',id);return 1;},
+    gPin(u,{id}){need(isOwner(u),'Owner only');gchat.forEach(x=>{if(x.id!==id)delete x.pin;});const m=gchat.find(x=>x.id===id);need(m,'Message not found');m.pin=!m.pin;store.put('gchat',gchat);broadcast('gedit',m);return m.pin?'Pinned':'Unpinned';},
+    people(u){return[...users.values()].filter(x=>x.id!==u.id&&!x.ban&&!u.friends.includes(x.id)&&x.privacy.allowRequests).sort((a,b)=>online(b.id)-online(a.id)||b.lastSeen-a.lastSeen).slice(0,100).map(x=>({...card(x),online:online(x.id)}));},
+    groupList(u){return Object.values(groups).map(g=>({id:g.id,name:g.name,desc:g.desc,members:g.members.length,joined:g.members.includes(u.id),mine:g.owner===u.id}));},
+    groupCreate(u,{name,desc}){need(Object.keys(groups).length<500,'Too many communities');name=str(String(name||''),30,3);const id=rand(6);groups[id]={id,name,desc:str(String(desc||''),120),owner:u.id,members:[u.id],chat:[]};store.put('groups',groups);return id;},
+    groupJoin(u,{id}){const g=groups[id];need(g,'Community not found');need(g.members.length<1000,'Community is full');if(!g.members.includes(u.id))g.members.push(u.id);store.put('groups',groups);return'Joined';},
+    groupLeave(u,{id}){const g=groups[id];need(g,'Community not found');g.members=g.members.filter(x=>x!==u.id);if(!g.members.length||g.owner===u.id&&!g.members.length)delete groups[id];else if(g.owner===u.id)g.owner=g.members[0];store.put('groups',groups);return'Left';},
+    groupHistory(u,{id}){const g=groups[id];need(g&&g.members.includes(u.id),'Join this community first');return g.chat;},
+    async groupSend(u,d){const g=groups[d.id];need(g&&g.members.includes(u.id),'Join this community first');const m=await makeMsg(u,d,'group:'+g.id);g.chat.push(m);while(g.chat.length>80){const o=g.chat.shift();if(o.file)store.delete('f:'+o.file.id);}store.put('groups',groups);for(const x of g.members)push(x,'gpmsg',{gid:g.id,m});return 1;},
+    groupDelete(u,{id}){const g=groups[id];need(g&&(g.owner===u.id||isStaff(u)),'Only the community owner can delete it');for(const m of g.chat)if(m.file)store.delete('f:'+m.file.id);delete groups[id];store.put('groups',groups);return'Community deleted';},
     globalHistory:()=>gchat,
     async global(u,d){const m=await makeMsg(u,d,'global');gchat.push(m);while(gchat.length>100){const o=gchat.shift();if(o.file)store.delete('f:'+o.file.id);}await store.put('gchat',gchat);broadcast('gmsg',m);return 1;},
     async file(u,{id}){const f=await store.get('f:'+String(id));need(f,'File no longer available');
       if(f.scope.startsWith('dm:'))need(f.scope.slice(3).split('|').includes(u.id),'No access');
+      if(f.scope.startsWith('group:'))need(groups[f.scope.slice(6)]?.members.includes(u.id),'No access');
       if(f.scope.startsWith('game:')){const g=games.get(f.scope.slice(5));need(g&&watchers(g).includes(u.id),'No access');}
       return{name:f.name,type:f.type,data:f.data};},
     bot(u,{level,minutes,color}){free(u.id);need(Object.hasOwn(C.LEVELS,level),'Unknown level');return newGame('bot',u.id,'bot:'+level,{bot:level,minutes:minutes?int(minutes,1,180):0,color:['w','b'].includes(color)?color:null}).id;},
@@ -298,7 +320,7 @@ export async function createHub(store,env={}){
       return 1;},
     async gameChat(u,d){const g=games.get(d.id);need(g&&sideOf(g,u.id),'Only players can chat in a match');const m=await makeMsg(u,d,'game:'+g.id);g.chat.push(m);if(g.chat.length>60){const o=g.chat.shift();if(o.file)store.delete('f:'+o.file.id);}watchers(g).forEach(i=>push(i,'chat',{gid:g.id,m}));return 1;},
     rtc(u,{id,data}){const g=games.get(id),c=g&&sideOf(g,u.id);need(c&&!g.bot,'Voice chat needs a human opponent');if(data?.type==='ask'||data?.type==='offer')canSpeak(u);need(JSON.stringify(data).length<20000,'Too large');push(g[c==='w'?'b':'w'],'rtc',{gid:id,data});return 1;},
-    admin(u,{cmd,args={}}){need(isOwner(u),'Owner only');need(Object.hasOwn(admin,cmd),'Unknown command');const r=admin[cmd](u,args);return Promise.resolve(r).then(r=>{if(!READ.has(cmd)&&!(cmd==='config'&&!args.key))audit(u,cmd+' '+JSON.stringify({...args,password:undefined}).slice(0,150));return r;});},
+    admin(u,{cmd,args={}}){need(isStaff(u),'Admins only');need(Object.hasOwn(admin,cmd),'Unknown command');need(isOwner(u)||STAFF_CMDS.has(cmd),'Owner only command');if(!isOwner(u)&&args.user){const t=byName(args.user);need(!t||!isStaff(t),'You cannot act on the owner or another admin');}const r=admin[cmd](u,args);return Promise.resolve(r).then(r=>{if(!READ.has(cmd)&&!(cmd==='config'&&!args.key))audit(u,cmd+' '+JSON.stringify({...args,password:undefined}).slice(0,150));return r;});},
   };
 
   let chain=Promise.resolve();
