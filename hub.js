@@ -156,6 +156,8 @@ export async function createHub(store,env={}){
     giveitem(a,{user,item:id}){const u=target(user);need(item(id),'Unknown item id');if(!u.inv.includes(id))u.inv.push(id);save(u);sync(u);return`Gave ${id} to ${u.username}`;},
     setlevel(a,{user,level}){const u=target(user);level=int(level,1,1e6);let x=0;for(let l=1;l<level;l++)x+=100+(l===1?0:Math.min(l,100)*20);u.xp=x;save(u);sync(u);return`${u.username} is level ${level}`;},
     setrp(a,{user,rp}){const u=target(user);u.rp=int(rp,0,1e12);save(u);sync(u);return`${u.username}: ${u.rp} RP (${rankOf(u.rp)})`;},
+    setstats(a,{user,games,wins,losses,draws,mates}){const u=target(user),s=u.stats,set=(k,v)=>{if(v!==undefined&&v!=='')s[k]=int(v,0,1e9);};set('wins',wins);set('losses',losses);set('draws',draws);set('mates',mates);set('games',games);if(games===undefined||games==='')s.games=s.wins+s.losses+s.draws;save(u);sync(u);return`${u.username}: ${s.games} games, ${s.wins}W ${s.losses}L ${s.draws}D, ${s.mates} mates`;},
+    clearhistory(a,{user}){const u=target(user);u.history=[];save(u);sync(u);return`Match history removed for ${u.username}`;},
     resetstats(a,{user}){const u=target(user);u.stats={games:0,wins:0,losses:0,draws:0,mates:0};u.rp=0;u.history=[];save(u);sync(u);return`Stats reset for ${u.username}`;},
     async resetpw(a,{user,password}){const u=target(user);need(!isOwner(u),'Change the owner password in Edit Account');str(password,100,8);u.salt=rand();u.pw=await hashPw(password,u.salt);u.sessions=[];await save(u);kick(u.id,'kicked','Your password was reset. Log in again.');return`Password reset for ${u.username}`;},
     deluser(a,{user,confirm}){const u=target(user);need(!isOwner(u),'Cannot delete the owner');need(confirm===u.username,'Type the exact username to confirm');wipe(u);return`Deleted ${confirm}`;},
@@ -254,6 +256,7 @@ export async function createHub(store,env={}){
       if(d.privacy)for(const k in u.privacy)if(typeof d.privacy[k]==='boolean')u.privacy[k]=d.privacy[k];
       save(u);sync(u);return 1;},
     async password(u,{old,next},s){need(await hashPw(String(old),u.salt)===u.pw,'Current password is wrong');str(next,100,8);u.salt=rand();u.pw=await hashPw(next,u.salt);const h=await sha(String(s.token||''));u.sessions=u.sessions.filter(x=>x.h===h);await save(u);return 1;},
+    clearHistory(u){u.history=[];save(u);sync(u);return 'Match history removed';},
     async deleteAccount(u,{password}){need(!isOwner(u),'The owner account cannot be deleted');need(await hashPw(String(password),u.salt)===u.pw,'Wrong password');wipe(u);return 1;},
     profile(u,{user}){const t=target(user);return{...card(t),bio:t.bio,social:t.social||{},color:t.color,stats:t.stats,created:t.created,history:t.history.slice(0,10).map(({pgn,...h})=>h),friend:u.friends.includes(t.id)};},
     search(u,{q}){q=String(q||'').toLowerCase();return[...users.values()].filter(x=>x.id!==u.id&&(x.username.toLowerCase().includes(q)||x.name.toLowerCase().includes(q))).slice(0,20).map(card);},

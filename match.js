@@ -101,7 +101,7 @@ async function send(from,to){
 function wireBoard(){
   const board=$('#board');let drag=null;
   const at=e=>{const r=board.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);if(x<0||y<0||x>7||y>7)return-1;const j=y*8+x;return isFlipped()?63-j:j;};
-  board.onpointerdown=e=>{const g=S.game,mine=myColor(g),i=at(e);if(!mine||g.over||g.turn!==mine||i<0||drag||!els[i])return;e.preventDefault();
+  board.onpointerdown=e=>{const g=S.game,mine=myColor(g),i=at(e);if(!mine||g.over||g.turn!==mine||i<0||drag||(!els[i]&&sel<0))return;e.preventDefault();
     if(sel>=0&&sel!==i&&C.colorOf(g.board[i])!==mine){const from=sel;send(from,i).then(ok=>{if(!ok){sel=-1;drawSquares();}});return;}
     if(C.colorOf(g.board[i])!==mine){sel=-1;drawSquares();return;}
     const was=sel===i;sel=i;drawSquares();drag={i,was,x:e.clientX,y:e.clientY,moved:false,el:els[i],id:e.pointerId,gid:g.id,ply:g.moves.length};board.setPointerCapture(e.pointerId);};

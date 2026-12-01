@@ -105,3 +105,36 @@ details.card summary{cursor:pointer}details.card p{margin:8px 0 0}
 .btn{transition:transform .1s,filter .15s}.btn:active{transform:scale(.96)}.btn:hover{filter:brightness(1.1)}
 .card{transition:border-color .2s,transform .15s}.bar i{background:linear-gradient(90deg,#ffb300,#ffe082);background-size:200% 100%;animation:shine 2.4s linear infinite}@keyframes shine{to{background-position:-200% 0}}
 #tabq{width:100%}
+
+/* ---------- Brand polish: royal purple + gold ---------- */
+:root{--brand:linear-gradient(135deg,#ffd95c,#ff9a2e 55%,#ff6b4a);--line:#ffffff1a}
+#app{background:radial-gradient(90% 45% at 50% -5%,#6a45b8aa,transparent 70%),radial-gradient(70% 40% at 100% 100%,#ff9a2e22,transparent 70%),linear-gradient(180deg,#1d1633,#100c1c)}
+.card{background:linear-gradient(160deg,#2b2447f0,#1f1a35f0);border:1px solid var(--line);box-shadow:0 8px 24px #0005,inset 0 1px 0 #ffffff14;border-radius:18px}
+.btn{background:linear-gradient(180deg,#3a3260,#2a2348);border:1px solid var(--line);box-shadow:0 4px 0 #0007,0 8px 18px #0004}
+.btn.gold{background:var(--brand);border:0;color:#2b1200;text-shadow:0 1px 0 #fff5;box-shadow:0 4px 0 #a85a00,0 10px 24px #ff9a2e55}
+.btn.red{background:linear-gradient(180deg,#e0385a,#a8213f)}.btn.green{background:linear-gradient(180deg,#2fb675,#17754a)}
+input,select,textarea{background:#120e22;border:1.5px solid #4a4270;border-radius:13px}input:focus,select:focus,textarea:focus{box-shadow:0 0 0 3px #ffc93344}
+h1,h2{letter-spacing:.2px}h1{background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero{box-shadow:0 12px 50px #ff9a2e66,0 0 0 2px #ffd95c55;animation:pop .5s,float 5s ease-in-out infinite}
+@keyframes float{50%{transform:translateY(-5px)}}
+.tile{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:78px;padding:12px 6px;border-radius:18px;font-weight:700;font-size:13px;background:linear-gradient(160deg,#352c5a,#231c3e);border:1px solid var(--line);box-shadow:0 5px 0 #0007,0 10px 20px #0004,inset 0 1px 0 #ffffff1c;transition:transform .12s,box-shadow .12s}
+.tile .ic{width:26px;height:26px;color:#ffd95c;filter:drop-shadow(0 2px 6px #ffb30088)}
+.tile:active{transform:translateY(3px) scale(.96);box-shadow:0 2px 0 #0007}
+.tile .badge{position:absolute;top:6px;right:8px}
+.top{background:#17122af0;border-bottom:1px solid var(--line)}
+.pill{background:linear-gradient(#0008,#0005);border:1px solid var(--line)}
+.tabs button{border:1px solid var(--line);transition:.15s}
+.tabs button.on{background:var(--brand);color:#2b1200}
+.bar{box-shadow:inset 0 2px 4px #0008}.bar i{background:var(--brand);box-shadow:0 0 12px #ffb300aa}
+.veil{backdrop-filter:blur(6px)}.sheet{background:linear-gradient(180deg,#2a2247,#1a1530);border:1px solid var(--line);border-bottom:0}
+#board{border-radius:12px;box-shadow:0 0 0 4px #3a2d63,0 0 0 6px #ffc93366,0 18px 40px #000a;touch-action:none}
+#board .sel{box-shadow:inset 0 0 0 4px #ffd95c}
+/* ---------- Side drawer (Owner Window) ---------- */
+#dhandle{position:absolute;left:0;top:50%;transform:translateY(-50%);z-index:20;width:30px;height:64px;border-radius:0 16px 16px 0;place-items:center;background:var(--brand);color:#2b1200;box-shadow:0 6px 20px #ff9a2e66;touch-action:manipulation}
+#dhandle .ic{width:20px;height:20px}
+#drawer{position:absolute;inset:0;z-index:40;background:#07050d00;pointer-events:none;transition:background .25s}
+#drawer nav{position:absolute;left:0;top:0;bottom:0;width:min(78%,300px);overflow-y:auto;padding:calc(14px + env(safe-area-inset-top)) 12px 20px;background:linear-gradient(180deg,#2d2450,#150f26);border-right:1px solid var(--line);box-shadow:12px 0 40px #000a;transform:translateX(-105%);transition:transform .28s cubic-bezier(.2,.8,.2,1)}
+#drawer nav .row{margin-bottom:12px}#drawer nav img{width:34px;height:34px;border-radius:10px}
+#drawer.open{background:#07050dbb;pointer-events:auto;backdrop-filter:blur(3px)}#drawer.open nav{transform:none}
+.dtab{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;margin-bottom:6px;border-radius:14px;background:#ffffff0d;border:1px solid transparent;font-weight:700;text-align:left}
+.dtab .ic{color:#ffd95c}.dtab:active,.dtab.on{background:#ffc9332a;border-color:#ffc93388}
