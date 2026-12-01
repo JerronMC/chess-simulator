@@ -94,20 +94,21 @@ function drawCheat(){
 }
 async function send(from,to){
   const g=S.game,list=C.legalMoves(state(g)).filter(m=>m.from===from&&m.to===to);if(!list.length)return false;
+  if(els[from])place(els[from],to);
   let promo;if(list[0].promo){promo=S.prefs.autoq?'q':await new Promise(res=>{const m=modal(`<h2>Promote pawn</h2><div class="grid">${['q','r','b','n'].map(p=>`<button class="btn" data-p="${p}" style="height:80px">${piece(g.turn==='w'?p.toUpperCase():p,pieceCols()).replace('<svg ','<svg width="62" height="62" ')}</button>`).join('')}</div>`,{lock:true,name:'promo'});m.onclick=e=>{const b=e.target.closest('[data-p]');if(b){closeModal('promo');res(b.dataset.p);}};});}
   sel=-1;drawSquares();try{await call('move',{id:g.id,from,to,promo});}catch(e){toast(e.message);drawPieces();}return true;
 }
 function wireBoard(){
   const board=$('#board');let drag=null;
   const at=e=>{const r=board.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*8),y=Math.floor((e.clientY-r.top)/r.height*8);if(x<0||y<0||x>7||y>7)return-1;const j=y*8+x;return isFlipped()?63-j:j;};
-  board.onpointerdown=e=>{const g=S.game,mine=myColor(g),i=at(e);if(!mine||g.over||g.turn!==mine||i<0||drag)return;e.preventDefault();
+  board.onpointerdown=e=>{const g=S.game,mine=myColor(g),i=at(e);if(!mine||g.over||g.turn!==mine||i<0||drag||!els[i])return;e.preventDefault();
     if(sel>=0&&sel!==i&&C.colorOf(g.board[i])!==mine){const from=sel;send(from,i).then(ok=>{if(!ok){sel=-1;drawSquares();}});return;}
     if(C.colorOf(g.board[i])!==mine){sel=-1;drawSquares();return;}
     const was=sel===i;sel=i;drawSquares();drag={i,was,x:e.clientX,y:e.clientY,moved:false,el:els[i],id:e.pointerId,gid:g.id,ply:g.moves.length};board.setPointerCapture(e.pointerId);};
   board.onpointermove=e=>{if(!drag||e.pointerId!==drag.id)return;if(!drag.moved&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<6)return;drag.moved=true;const r=board.getBoundingClientRect(),w=r.width/8;drag.el.classList.add('drag');drag.el.style.transform=`translate3d(${e.clientX-r.left-w/2}px,${e.clientY-r.top-w*.8}px,0) scale(1.25)`;};
   const end=async e=>{if(!drag||e.pointerId!==drag.id)return;const d=drag;drag=null;d.el.classList.remove('drag');
     if(d.gid!==S.game.id||d.ply!==S.game.moves.length){drawPieces();return;}
-    if(d.moved){const to=e.type==='pointercancel'?-1:at({clientX:e.clientX,clientY:e.clientY-board.clientWidth/8*.3});place(d.el,d.i);if(to>=0&&to!==d.i)await send(d.i,to);}
+    if(d.moved){const to=e.type==='pointercancel'?-1:at({clientX:e.clientX,clientY:e.clientY-board.clientWidth/8*.3});if(to>=0&&to!==d.i){if(!(await send(d.i,to)))place(d.el,d.i);}else place(d.el,d.i);}
     else if(d.was){sel=-1;drawSquares();}};
   board.onpointerup=end;board.onpointercancel=end;
 }

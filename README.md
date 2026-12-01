@@ -90,3 +90,9 @@ It works in bot games and private friend duels only, so tell your friend when yo
 - **Admins:** the owner can run `addadmin <user>` / `deladmin <user>`. Admins can moderate (ban, kick, mute, announce, chat tools) but cannot change economy or settings. No number limits on admin values.
 - **New tabs:** Chess Book, Puzzles, Coaches, Community (groups with chat), Add Friends (player list), Notifications, Invite, Fix (voice check + TURN settings), Cheat (owner).
 - **Also:** gamemode presets, 50+ new shop items, social links in bio, uncapped levels and ranks, glass and blur beta toggles in Settings (off by default).
+
+## Season 2 part 2
+- **No owner key:** the first account registered as `Jerron` becomes the owner. Register it yourself right after deploying, before sharing the link. `OWNER_KEY` is no longer used.
+- **Buy Coins/Diamonds:** set a store link in Admin Panel > Economy (Ko-fi, Patreon, your shop). Players pay there, you send them a redeem code (Create Code), and they redeem it in the Buy screen. The game does not process payments itself.
+- **Bots:** two new levels, Legend and Immortal (Immortal thinks for about 2 seconds per move).
+- **Missions and achievements:** more daily, weekly and achievement goals. Rank screen shows the full ladder.

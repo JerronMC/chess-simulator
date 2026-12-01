@@ -2,7 +2,7 @@
 import * as C from './chess.js';
 import {ITEMS,item,FREE,DAILY_M,WEEKLY_M,ACH,levelOf,levelTitle,rankOf} from './catalog.js';
 
-const DEF={startMinutes:10,increment:0,winCoin:60,drawCoin:25,winXp:80,drawXp:35,multiplier:1,rankedK:30,offlinePerHour:12,offlineCap:150,giftDailyLimit:500,maintenance:false,registration:true,chat:true,ownerOnlyChat:false,slowSeconds:0};
+const DEF={startMinutes:10,increment:0,winCoin:60,drawCoin:25,winXp:80,drawXp:35,multiplier:1,rankedK:30,offlinePerHour:12,offlineCap:150,giftDailyLimit:500,maintenance:false,registration:true,buyUrl:'',chat:true,ownerOnlyChat:false,slowSeconds:0};
 const enc=new TextEncoder();
 const hex=b=>[...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
 const rand=(n=16)=>hex(crypto.getRandomValues(new Uint8Array(n)));
@@ -88,9 +88,9 @@ export async function createHub(store,env={}){
         u.stats.games++;u.stats[res==='win'?'wins':res==='draw'?'draws':'losses']++;
         if(res==='win'&&reason==='checkmate')u.stats.mates++;
         const inc=(o,k,n=1)=>o.p[k]=(o.p[k]||0)+n;
-        inc(u.daily,'play');inc(u.weekly,'games');inc(u.daily,'cap',g.caps[c]);
-        if(g.bot)inc(u.daily,'bot');
-        if(res==='win'){inc(u.daily,'win');if(reason==='checkmate'){inc(u.daily,'mate');inc(u.weekly,'mates');}if(g.mode==='ranked')inc(u.weekly,'rwin');}
+        inc(u.daily,'play');inc(u.weekly,'games');inc(u.daily,'cap',g.caps[c]);inc(u.daily,'cap2',g.caps[c]);
+        if(g.bot)inc(u.daily,'bot');if(g.mode==='ranked')inc(u.daily,'ranked');if(g.mode==='online')inc(u.daily,'online');
+        if(res==='win'){inc(u.daily,'win');inc(u.daily,'win3');inc(u.weekly,'wins');if(g.bot)inc(u.weekly,'botwins');if(reason==='checkmate'){inc(u.daily,'mate');inc(u.weekly,'mates');}if(g.mode==='ranked')inc(u.weekly,'rwin');}
       }
       if(g.mode==='ranked'&&!aborted&&(counted||res==='loss')){
         const exp=1/(1+10**((before[c==='w'?'b':'w']-before[c])/400));
@@ -174,6 +174,7 @@ export async function createHub(store,env={}){
     addadmin(a,{user}){const u=target(user);need(!isOwner(u),'Already the owner');u.role='admin';save(u);sync(u);push(u.id,'toast','You are now an admin');return`${u.username} is now an admin`;},
     deladmin(a,{user}){const u=target(user);need(u.role==='admin','Not an admin');u.role='user';save(u);sync(u);return`${u.username} is no longer an admin`;},
     admins:()=>[...users.values()].filter(x=>isStaff(x)).map(x=>x.username+' ('+x.role+')').join(', '),
+    setbuy(a,{url}){url=String(url||'').trim();need(!url||/^https:\/\/[^\s]+$/.test(url),'Use an https:// link');cfg.buyUrl=url.slice(0,300);store.put('cfg',cfg);return url?'Store link saved':'Store link removed';},
     clearchat(){for(const m of gchat)if(m.file)store.delete('f:'+m.file.id);gchat.length=0;store.put('gchat',gchat);broadcast('gclear',1);return'Global chat cleared';},
     config(a,{key,value}){if(!key)return cfg;need(Object.hasOwn(DEF,key),'Unknown key. Keys: '+Object.keys(DEF).join(', '));
       if(typeof DEF[key]==='boolean')cfg[key]=value===true||value==='true'||value==='on';else{const n=Number(value);need(Number.isFinite(n)&&n>=0&&n<=1e5,'Invalid number');if(key==='startMinutes')need(n>=1&&n<=180,'1-180 minutes');cfg[key]=n;}
@@ -222,7 +223,7 @@ export async function createHub(store,env={}){
       username=str(username,16,3);need(/^[A-Za-z0-9_]+$/.test(username),'Username: letters, numbers, underscore');str(password,100,8);
       const low=username.toLowerCase();need(!names.has(low)&&low!=='bot','Username is taken');
       let role='player';
-      if(low==='jerron'){need(env.OWNER_KEY&&ownerKey===env.OWNER_KEY,'This username is reserved for the owner. Enter the correct owner key.');role='owner';}
+      if(low==='jerron'){need(![...users.values()].some(x=>x.role==='owner'),'The owner account already exists');role='owner';}
       const k='reg:'+s.ip+day(),n=fails.get(k)||0;need(n<8,'Too many new accounts today');fails.set(k,n+1);
       const id=rand(8),salt=rand();names.set(low,id);
       const u={id,username:role==='owner'?'Jerron':username,name:str(name||username,24,1),bio:'',role,salt,pw:await hashPw(password,salt),sessions:[],created:Date.now(),lastSeen:Date.now(),
@@ -245,7 +246,7 @@ export async function createHub(store,env={}){
     ping:u=>{u.lastSeen=Date.now();return 1;},
     editProfile(u,d){
       if(d.name!==undefined)u.name=str(d.name,24,1);
-      if(d.bio!==undefined)u.bio=str(d.bio,160);
+      if(d.bio!==undefined)u.bio=str(d.bio,300);
       for(const k of['tiktok','youtube','twitter','x','facebook','instagram','discord'])if(d['soc_'+k]!==undefined){const v=str(String(d['soc_'+k]),80);need(!/^\s*(javascript|data|vbscript):/i.test(v),'Invalid link');(u.social??={})[k]=v;}
       if(d.color!==undefined){need(/^#[0-9a-f]{6}$/i.test(d.color),'Bad color');u.color=d.color;}
       if(d.photo!==undefined){need(d.photo===''||(d.photo.length<60000&&PHOTO.test(d.photo)),'Invalid photo');u.photo=d.photo;}

@@ -94,3 +94,14 @@ body.low *{animation:none!important;box-shadow:none!important}body.low .pc{trans
 .pzb{display:grid;grid-template-columns:repeat(8,1fr);width:100%;max-width:420px;margin:12px auto;aspect-ratio:1;border-radius:8px;overflow:hidden}
 .pzs{border:0;font-size:min(8.5vw,34px);line-height:1;padding:0;color:#111}.pzs.l{background:#f0d9b5}.pzs.d{background:#b58863}.pzs.sel{outline:3px solid #ffc933;outline-offset:-3px}.pzs.hint::after{content:"";display:block;width:30%;height:30%;margin:auto;border-radius:50%;background:#0006}
 details.card summary{cursor:pointer}details.card p{margin:8px 0 0}
+
+/* Season 2 part 2 polish */
+.pc .line{fill:none;stroke:var(--ps);stroke-width:1.2;stroke-linecap:round}.pc .eye{fill:var(--ps);stroke:none}
+#gate{padding:max(24px,env(safe-area-inset-top)) 24px max(24px,env(safe-area-inset-bottom));overflow:auto}#gate img{max-height:44vh;object-fit:contain;animation:pop .6s}#gate .btn{min-width:230px;animation:pulse 1.8s infinite}@keyframes pulse{50%{box-shadow:0 0 0 10px #ffc93322}}
+.annbox{background:linear-gradient(135deg,#3a2a6b,#7b3fe4 55%,#ffb300);border-radius:18px;padding:20px;box-shadow:0 0 40px #ffb30055;animation:pop .45s cubic-bezier(.2,1.4,.3,1)}.annbox h1{letter-spacing:2px;text-transform:uppercase}.annbox .ic{width:42px;height:42px}
+.banner{background:linear-gradient(90deg,#3a2a6b,#59307f);box-shadow:0 0 18px #ffb30033}
+#screen.in{animation:pgin .28s cubic-bezier(.2,.8,.2,1)}@keyframes pgin{from{opacity:0;transform:translateX(16px)}}
+.menu .tile{background:linear-gradient(160deg,#2a2342,#1f1a33);transition:transform .12s,border-color .2s}.menu .tile:hover{border-color:var(--gold)}.menu .tile:nth-child(odd){animation-delay:.04s}
+.btn{transition:transform .1s,filter .15s}.btn:active{transform:scale(.96)}.btn:hover{filter:brightness(1.1)}
+.card{transition:border-color .2s,transform .15s}.bar i{background:linear-gradient(90deg,#ffb300,#ffe082);background-size:200% 100%;animation:shine 2.4s linear infinite}@keyframes shine{to{background-position:-200% 0}}
+#tabq{width:100%}

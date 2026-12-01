@@ -131,7 +131,7 @@ function search(s,d,a,b,ctx,ply){
   if(!any)return inCheck(s)?-100000+ply:0;
   return a;
 }
-export const LEVELS={beginner:[1,600,1000],easy:[1,300,3000],normal:[2,110,8000],hard:[3,50,20000],expert:[4,20,40000],master:[5,6,80000],grandmaster:[7,0,150000]};
+export const LEVELS={beginner:[1,600,1000],easy:[1,300,3000],normal:[2,110,8000],hard:[3,50,20000],expert:[4,20,40000],master:[5,6,80000],grandmaster:[7,0,150000],legend:[8,0,260000],immortal:[9,0,350000]};
 export function bestMove(s,level='hard'){
   const [depth,noise,max]=LEVELS[level]||LEVELS.hard; let list=order(legalMoves(s)); if(!list.length)return null;
   const ctx={n:0,max}; let best=list[0];

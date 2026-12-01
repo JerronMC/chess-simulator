@@ -1,6 +1,6 @@
 // Original SVG icons and chess pieces (no emoji, no external libraries).
 const P={
-play:'M7 4l13 8-13 8z',trophy:'M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 21h8M10 18h4',
+play:'M7 4l13 8-13 8z',book:'M4 5a2 2 0 012-2h13v16H6a2 2 0 00-2 2zM4 19V5M8 7h7M8 11h7',puzzle:'M9 3h6v4a2 2 0 104 0v6h-4a2 2 0 100 4h4v4H9v-4a2 2 0 10-4 0H3V9h4a2 2 0 100-4z',bell:'M6 17v-6a6 6 0 1112 0v6l2 2H4zM10 21h4',wrench:'M14.500 6.500a4 4 0 005 5L10 21a2 2 0 01-3-3z',cart:'M3 4h3l2 11h11l2-8H7M9 20h.01M18 20h.01',trophy:'M7 4h10v5a5 5 0 01-10 0zM7 6H4c0 3 1 4 3 4M17 6h3c0 3-1 4-3 4M12 14v4M8 21h8M10 18h4',
 bot:'M5 9h14v11H5zM12 9V5M12 5h.01M9 13h.01M15 13h.01M9 17h6M2 13v3M22 13v3',shop:'M4 8h16l-1 13H5zM8 10V7a4 4 0 018 0v3',
 bag:'M3 8l9-5 9 5v9l-9 5-9-5zM3 8l9 5 9-5M12 13v9',user:'M12 12a4 4 0 100-8 4 4 0 000 8zM4 21c0-5 4-7 8-7s8 2 8 7',
 chart:'M4 21V11h4v10M10 21V4h4v17M16 21v-7h4v7',users:'M9 11a4 4 0 100-8 4 4 0 000 8zM2 21c0-5 3-7 7-7s7 2 7 7M16 4a4 4 0 010 7M18 14c3 1 4 3 4 7',
@@ -18,11 +18,12 @@ export const coin='<svg class="cur" viewBox="0 0 24 24"><circle cx="12" cy="12" 
 export const gem='<svg class="cur" viewBox="0 0 24 24"><path d="M6 3h12l4 6-10 12L2 9z" fill="#5fd6ff" stroke="#0b5f86" stroke-width="2" stroke-linejoin="round"/><path d="M2 9h20M9 9l3 12 3-12" fill="none" stroke="#0b5f86"/></svg>';
 const base='<path d="M10 38h25v4H10z"/><path d="M13 33h19l3 5H10z"/>';
 const S={
-p:'<path d="M17 33c1-6 3-8 3-12h5c0 4 2 6 3 12z"/><path d="M16.500 20h12v3h-12z"/><circle cx="22.500" cy="14" r="6"/>',
-r:'<path d="M15 33l1.500-17h12L30 33z"/><path d="M12 6h5v4h3V6h5v4h3V6h5v10H12z"/>',
-n:'<path d="M14 33c0-8 8-9 8-14l-7 4-5-2v-4l8-9 1-5 4 4c8 1 12 8 11 16-.500 4-2 6-2 10z"/><circle class="eye" cx="19" cy="13" r="1.400"/>',
-b:'<path d="M16 33c1-5 3-6 3-9h7c0 3 2 4 3 9z"/><path d="M22.500 7c6 5 9 9 7 13-1 3-3 4-7 4s-6-1-7-4c-2-4 1-8 7-13z"/><circle cx="22.500" cy="5" r="2.500"/><path class="line" d="M22.500 12v8M19 16h7"/>',
-q:'<path d="M14 33l-6-22 8 9 2-13 4.500 12L27 7l2 13 8-9-6 22z"/><circle cx="8" cy="10" r="2.500"/><circle cx="18" cy="6" r="2.500"/><circle cx="27" cy="6" r="2.500"/><circle cx="37" cy="10" r="2.500"/>',
-k:'<path d="M20.500 2h4v4h4v4h-4v5h-4v-5h-4V6h4z"/><path d="M15 33c-9-9-7-19 1-18 4 .500 5.500 3 6.500 5 1-2 2.500-4.500 6.500-5 8-1 10 9 1 18z"/>'};
+p:'<path d="M22.500 8a5.300 5.300 0 0 1 2.800 9.800c3.700 2.100 5.700 6.300 5.700 15.200H14c0-8.900 2-13.100 5.700-15.200A5.300 5.300 0 0 1 22.500 8z"/><path class="line" d="M17.500 24h10"/>',
+r:'<path d="M13 7h4.500v3.500h3V7h4v3.500h3V7H32v9.500L29.500 19l1.500 14H14l1.500-14L13 16.500z"/><path class="line" d="M15.500 19h14M14.500 28h16"/>',
+n:'<path d="M13 33c.5-9 4-12 9-16-2-1-5.500-.5-8 2.500l-3-1 3-5.500c1.600-2.800 3-4.400 5.200-5.700l1.200-3.300 3 3c7 1.300 12.500 8.400 11.600 18.500-.2 2.200-.9 4.200-1.500 7.500z"/><circle class="eye" cx="21" cy="12.500" r="1.400"/><path class="line" d="M13.500 18.500l3 1.200M26 13c3 2 5 6 4.500 11"/>',
+b:'<path d="M16 33c.8-5 3-6.500 3-10.500h7c0 4 2.200 5.500 3 10.500z"/><path d="M22.500 7.500c5.500 4.500 8.800 8.800 6.800 13.200-1 2.100-3.200 3.300-6.800 3.300s-5.800-1.200-6.800-3.300c-2-4.400 1.300-8.700 6.800-13.200z"/><circle cx="22.500" cy="5.500" r="2.300"/><path class="line" d="M22.500 11.500v8M19 15.500h7M17 28h11"/>',
+q:'<path d="M14 33L7.500 12l8.500 9 1.800-13 4.700 12.500L27.200 8 29 21l8.500-9L31 33z"/><circle cx="7.500" cy="10.500" r="2.400"/><circle cx="17.800" cy="6.500" r="2.400"/><circle cx="22.500" cy="5" r="2.400"/><circle cx="27.200" cy="6.500" r="2.400"/><circle cx="37.500" cy="10.500" r="2.400"/><path class="line" d="M15 28h15"/>',
+k:'<path d="M20.500 2.500h4V6H28v4h-3.500v3.500h-4V10H17V6h3.500z"/><path d="M14 33c-9.500-8-8-19 .5-18 3.800.5 5.800 2.800 8 5 2.200-2.200 4.200-4.500 8-5 8.500-1 10 10 .5 18z"/><path class="line" d="M15 28h15"/>'
+};
 export const piece=(p,cols=['#fbf7ee','#25222c'])=>{const w=p===p.toUpperCase(),f=cols[w?0:1],st=w?'#2a2433':'#e9e3f5';
   return`<svg viewBox="0 0 45 45" style="--ps:${st}" fill="${f}" stroke="#17131f" stroke-width="1.700" stroke-linejoin="round">${S[p.toLowerCase()]}${base}</svg>`;};
