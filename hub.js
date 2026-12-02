@@ -192,7 +192,7 @@ export async function createHub(store,env={}){
     log:()=>log,
     stats:()=>({accounts:users.size,online:[...users.keys()].filter(online).length,liveGames:admin.games().length,banned:[...users.values()].filter(u=>u.ban).length,season:season.n}),
   };
-  const READ=new Set(['users','user','games','codes','log','stats','admins']);
+  const READ=new Set(['users','user','games','codes','log','stats','admins','aiinfo']);
   function wipe(u){forfeit(u.id,'account deleted');kick(u.id,'kicked','Account deleted');for(const o of users.values()){const n=o.friends.length+o.requests.length;o.friends=o.friends.filter(x=>x!==u.id);o.requests=o.requests.filter(x=>x!==u.id);if(n!==o.friends.length+o.requests.length)save(o);}users.delete(u.id);names.delete(u.username.toLowerCase());store.delete('u:'+u.id);}
 
   /* ---------------- chat & files ---------------- */
