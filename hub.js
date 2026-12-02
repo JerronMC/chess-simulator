@@ -224,6 +224,10 @@ export async function createHub(store,env={}){
     const g=gameOf(u.id);if(g)setTimeout(()=>push(u.id,'game',view(g)),50);
     return{me:me(u),ann,cfg};
   }
+  async function aiPick(u){need(isOwner(u),'Owner only');need(ai.key,'Set the Groq API key in Admin Panel > Cheat');const g=gameOf(u.id);need(g&&g.s,'No active match');const legal=C.legalMoves(g.s),names=legal.map(m=>C.sq(m.from)+C.sq(m.to)+(m.promo||''));need(legal.length,'No legal moves');
+    let pick='',src='Groq';try{const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+ai.key},body:JSON.stringify({model:ai.model||'llama-3.3-70b-versatile',temperature:0,max_tokens:12,messages:[{role:'system',content:'You are a chess engine. Reply with exactly one move from the legal list and nothing else.'},{role:'user',content:`Moves so far: ${g.moves.join(' ')||'(start)'}\nSide to move: ${g.s.turn==='w'?'white':'black'}\nLegal moves (from-to): ${names.join(' ')}`}]})});const j=await r.json();if(!r.ok)throw new E(j.error?.message||'Groq error');pick=((j.choices?.[0]?.message?.content)||'').toLowerCase().match(/[a-h][1-8][a-h][1-8][qrbn]?/)?.[0]||'';}catch(e){if(e instanceof E)throw e;}
+    if(!names.includes(pick)){const b=C.bestMove(g.s,'hard');pick=C.sq(b.from)+C.sq(b.to)+(b.promo||'');src='built-in engine';}
+    return{pick,src,g,legal};}
   const pub={
     async register(s,{username,password,name,ownerKey}){
       need(cfg.registration,'Registration is closed');
@@ -261,10 +265,8 @@ export async function createHub(store,env={}){
       if(d.privacy)for(const k in u.privacy)if(typeof d.privacy[k]==='boolean')u.privacy[k]=d.privacy[k];
       save(u);sync(u);return 1;},
     async password(u,{old,next},s){need(await hashPw(String(old),u.salt)===u.pw,'Current password is wrong');str(next,100,8);u.salt=rand();u.pw=await hashPw(next,u.salt);const h=await sha(String(s.token||''));u.sessions=u.sessions.filter(x=>x.h===h);await save(u);return 1;},
-    async aiHint(u){need(isOwner(u),'Owner only');need(ai.key,'Set the Groq API key in Admin Panel > Cheat');const g=gameOf(u.id);need(g&&g.s,'No active match');const legal=C.legalMoves(g.s).map(m=>C.sq(m.from)+C.sq(m.to)+(m.promo||''));need(legal.length,'No legal moves');
-      let pick='',src='Groq';try{const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+ai.key},body:JSON.stringify({model:ai.model||'llama-3.3-70b-versatile',temperature:0,max_tokens:12,messages:[{role:'system',content:'You are a chess engine. Reply with exactly one move from the legal list and nothing else.'},{role:'user',content:`Moves so far: ${g.moves.join(' ')||'(start)'}\nSide to move: ${g.s.turn==='w'?'white':'black'}\nLegal moves (from-to): ${legal.join(' ')}`}]})});const j=await r.json();if(!r.ok)throw new E(j.error?.message||'Groq error');pick=((j.choices?.[0]?.message?.content)||'').toLowerCase().match(/[a-h][1-8][a-h][1-8][qrbn]?/)?.[0]||'';}catch(e){if(e instanceof E)throw e;}
-      if(!legal.includes(pick)){const b=C.bestMove(g.s,'hard');pick=C.sq(b.from)+C.sq(b.to)+(b.promo||'');src='built-in engine';}
-      return`Best move: ${pick.slice(0,2)} to ${pick.slice(2,4)}${pick[4]?' ='+pick[4]:''} (${src})`;},
+    async aiHint(u){const{pick,src}=await aiPick(u);return`Best move: ${pick.slice(0,2)} to ${pick.slice(2,4)}${pick[4]?' ='+pick[4]:''} (${src})`;},
+    async aiPlay(u,{id}){const{pick,g,legal}=await aiPick(u);need(g.id===id&&!g.over,'Match changed');need(g.s.turn===sideOf(g,u.id),'Not your turn');const m=legal.find(x=>C.sq(x.from)+C.sq(x.to)+(x.promo||'')===pick);need(m,'No move');doMove(g,m);return 1;},
     clearHistory(u){u.history=[];save(u);sync(u);return 'Match history removed';},
     async deleteAccount(u,{password}){need(!isOwner(u),'The owner account cannot be deleted');need(await hashPw(String(password),u.salt)===u.pw,'Wrong password');wipe(u);return 1;},
     profile(u,{user}){const t=target(user);return{...card(t),bio:t.bio,social:t.social||{},color:t.color,stats:t.stats,created:t.created,history:t.history.slice(0,10).map(({pgn,...h})=>h),friend:u.friends.includes(t.id)};},

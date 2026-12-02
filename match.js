@@ -132,7 +132,7 @@ Object.assign(actions,{
   async voice(v){if(v==='start')await voice.start(S.game.id);else if(v==='mute')voice.toggle();else voice.stop(true);drawControls();},
   matchSettings(){const g=S.game,chk=(k,t)=>`<label class="row card"><span class="grow">${t}</span><input type="checkbox" data-pref="${k}" ${S.prefs[k]?'checked':''}></label>`;
     const m=modal(`<h2>In-game settings</h2>${chk('legal','Show legal moves')}${chk('highlight','Last move highlight')}${chk('coords','Board coordinates')}${chk('autoq','Always promote to queen')}${chk('confirm','Confirm before resign')}${S.me.role==='owner'?(cheatAllowed(g)?chk('cheat','Cheat Mode: blue best move, green checkmate, red capture'):'<div class="card mute">Cheat Mode works only in your bot games and private friend duels. It stays off in ranked, random matchmaking and spectating.</div>'):''}<button class="btn wide" data-a="settingsPage">All settings</button>`,{name:'msettings'});
-    if(S.me.role==='owner'&&cheatAllowed(g)&&S.prefs.aicheat)m.insertAdjacentHTML('beforeend','<button class="btn gold wide gap" data-a="aimove">AI best move (Groq)</button>');
+    if(S.me.role==='owner'&&cheatAllowed(g)&&S.prefs.aicheat)m.insertAdjacentHTML('beforeend',chk('aiauto','AI plays my moves (Groq)')+'<button class="btn gold wide gap" data-a="aimove">AI best move (Groq)</button>');
     m.insertAdjacentHTML('beforeend','<button class="btn wide gap" data-a="fwopen">Floating window (chat, book, ranks)</button>');
-    m.onchange=e=>{const k=e.target.dataset.pref;if(!k)return;S.prefs[k]=e.target.checked;savePrefs();cheatKey='';drawSquares();drawCheat();};},
+    m.onchange=e=>{const k=e.target.dataset.pref;if(!k)return;S.prefs[k]=e.target.checked;savePrefs();cheatKey='';drawSquares();drawCheat();if(k==='aiauto'&&S.prefs.aiauto&&g.turn===myColor(g)&&!g.over)call('aiPlay',{id:g.id}).catch(x=>toast(x.message));};},
 });

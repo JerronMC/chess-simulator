@@ -136,7 +136,8 @@ net.on('toast',x=>{toast(x);notify(x);});
 net.on('social',x=>{if(x){toast(x);notify(x);}if(S.screen==='friends')friendList().catch(()=>{});});
 net.on('announce',a=>{S.ann=a;if(a){modal(`<div class="center annbox">${icon('horn')}<h1>Announcement</h1><p>${esc(a.text)}</p></div>`,{name:'ann'});notify(a.text);}if(S.screen==='home')render();});
 net.on('levelup',l=>{toast(`Level up! Level ${l.level}, ${l.title}`);celebrate(['#ffc933','#fff','#9b7bff'],'fx_gold');sfx('win');});
-net.on('game',g=>{const prev=S.game,mine=g.white.id===S.me?.id||g.black.id===S.me?.id;
+let aiKey='';function aiAuto(g){if(S.me?.role!=='owner'||!S.prefs.aicheat||!S.prefs.aiauto||g.over)return;const mine=g.white.id===S.me.id?'w':g.black.id===S.me.id?'b':null;if(!mine||g.turn!==mine)return;const k=g.id+':'+g.moves.length;if(k===aiKey)return;aiKey=k;setTimeout(()=>call('aiPlay',{id:g.id}).catch(e=>{aiKey='';toast(e.message);}),900);}
+net.on('game',g=>{aiAuto(g);const prev=S.game,mine=g.white.id===S.me?.id||g.black.id===S.me?.id;
   const fresh=!prev||prev.id!==g.id;
   if(fresh&&!mine&&g.over)return;
   if(!mine&&fresh&&prev&&!prev.over&&match.myColor(prev))return;
