@@ -224,25 +224,15 @@ export async function createHub(store,env={}){
     const g=gameOf(u.id);if(g)setTimeout(()=>push(u.id,'game',view(g)),50);
     return{me:me(u),ann,cfg};
   }
-  async function aiPick(u){need(isOwner(u),'Owner only');need(ai.key,'Set the Groq API key in Admin Panel > Cheat');const g=gameOf(u.id);need(g&&g.s,'No active match');const s=g.s,me_=s.turn,opp=me_==='w'?'b':'w',legal=C.legalMoves(s);need(legal.length,'No legal moves');
-    const V={p:1,n:3,b:3,r:5,q:9,k:0},nm=m=>C.sq(m.from)+C.sq(m.to)+(m.promo||'');
-    const info=legal.map(m=>{const s2=C.apply(s,m),mate=C.inCheck(s2)&&!C.legalMoves(s2).length,tags=[];
-      if(mate)tags.push('CHECKMATE');else if(C.inCheck(s2))tags.push('check');
-      if(m.cap)tags.push('captures '+m.cap.toLowerCase());if(m.promo)tags.push('promotes');
-      const att=C.attackers(s2.board,m.to,opp).length>0,def=C.attackers(s2.board,m.to,me_).length>0;
-      if(att&&!def)tags.push('LOSES PIECE (attacked, undefended)');else if(att)tags.push('attacked but defended');
-      return{m,n:nm(m),mate,tags};});
-    const mates=info.filter(x=>x.mate);
-    let pick='',src='Groq';
-    if(mates.length){pick=mates[0].n;src='checkmate finder';}
-    else{
-      const eng=C.bestMove(s,'expert'),engN=eng?nm(eng):'';
-      const rows=[];for(let r=0;r<8;r++)rows.push((8-r)+' '+s.board.slice(r*8,r*8+8).map(x=>x||'.').join(' '));rows.push('  a b c d e f g h');
-      const prompt=`Board (uppercase = white, lowercase = black):\n${rows.join('\n')}\nSide to move: ${me_==='w'?'white':'black'}${C.inCheck(s)?' (KING IN CHECK, you must defend)':''}\nMoves so far: ${g.moves.join(' ')||'(start)'}\nLegal moves with tags:\n${info.map(x=>x.n+(x.tags.length?' ['+x.tags.join(', ')+']':'')).join('\n')}\nStrong engine suggestion: ${engN}\nPriorities: 1) checkmate 2) escape check 3) never move to LOSES PIECE squares unless winning more 4) defend attacked pieces 5) win material 6) deliver safe checks 7) develop pieces, castle, protect the king.\nReply with exactly one move from the list.`;
-      try{const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+ai.key},body:JSON.stringify({model:ai.model||'llama-3.3-70b-versatile',temperature:0,max_tokens:12,messages:[{role:'system',content:'You are a grandmaster chess engine. Reply with exactly one move from the legal list and nothing else.'},{role:'user',content:prompt}]})});const j=await r.json();if(!r.ok)throw new E(j.error?.message||'Groq error');pick=((j.choices?.[0]?.message?.content)||'').toLowerCase().match(/[a-h][1-8][a-h][1-8][qrbn]?/)?.[0]||'';}catch(e){if(e instanceof E)throw e;}
-      const ch=info.find(x=>x.n===pick);
-      if(!ch||ch.tags.some(t=>t.startsWith('LOSES PIECE'))&&!ch.m.cap&&info.some(x=>!x.tags.some(t=>t.startsWith('LOSES PIECE')))&&engN&&!(info.find(x=>x.n===engN)?.tags.some(t=>t.startsWith('LOSES')))){pick=engN;src='built-in engine (safer move)';}
-    }
+  const toFen=s=>{const rows=[];for(let r=0;r<8;r++){let t='',e=0;for(let f=0;f<8;f++){const p=s.board[r*8+f];if(!p)e++;else{if(e){t+=e;e=0;}t+=p;}}if(e)t+=e;rows.push(t);}return`${rows.join('/')} ${s.turn} ${s.cas||'-'} ${s.ep>=0?'abcdefgh'[s.ep%8]+(8-(s.ep>>3)):'-'} ${s.half} ${s.full}`;};
+  async function aiPick(u){need(isOwner(u),'Owner only');const g=gameOf(u.id);need(g&&g.s,'No active match');const s=g.s,legal=C.legalMoves(s);need(legal.length,'No legal moves');
+    const nm=m=>C.sq(m.from)+C.sq(m.to)+(m.promo||''),names=legal.map(nm);let pick='',src='';
+    // 1) forced win: checkmate in one
+    for(const m of legal){const s2=C.apply(s,m);if(C.inCheck(s2)&&!C.legalMoves(s2).length){pick=nm(m);src='checkmate finder';break;}}
+    // 2) Stockfish cloud evaluation (Lichess), when the position is known
+    if(!pick){try{const r=await fetch('https://lichess.org/api/cloud-eval?multiPv=1&fen='+encodeURIComponent(toFen(s)),{signal:AbortSignal.timeout(2500)});if(r.ok){const j=await r.json(),mv=String(j.pvs?.[0]?.moves||'').split(' ')[0];if(names.includes(mv)){pick=mv;src='Stockfish cloud';}}}catch{}}
+    // 3) strongest built-in search (depth 9)
+    if(!pick){const b=C.bestMove(s,'immortal')||C.bestMove(s,'hard');pick=nm(b);src='deep engine';}
     return{pick,src,g,legal};}
   const pub={
     async register(s,{username,password,name,ownerKey}){
