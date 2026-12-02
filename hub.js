@@ -23,6 +23,9 @@ export async function createHub(store,env={}){
   for(const [,u] of await store.list('u:')){users.set(u.id,u);names.set(u.username.toLowerCase(),u.id);}
   const load=async(k,d)=>(await store.get(k))??d;
   const cfg={...DEF,...await load('cfg',{})},codes=await load('codes',{}),gchat=await load('gchat',[]),groups=await load('groups',{}),log=await load('log',[]);
+  const ai=await load('ai',{});
+  const BOTN=['Magnus_AI','Nova','Kasparov_Jr','Pawnstorm','Queenie','Rook_Rolla','Bishop_B','Knight_Rider','Zugzwang','Gambit_King','Checkmate_Cat','Endgame_Ed'].map((n,i)=>({id:'bot_'+i,username:'bot_'+n.toLowerCase(),name:n,level:8+i*3,rp:380+i*140,role:'bot',online:true,wins:20+i*14,mates:8+i*6}));
+  const botCard=b=>({id:b.id,username:b.username,name:b.name,level:b.level,rank:rankOf(b.rp),rp:b.rp,role:'bot',online:true});
   let ann=await load('ann',null),season=await load('season',{n:1,champions:[]});
   const socks=new Set(),games=new Map(),rooms=new Map(),invites=new Map(),fails=new Map(),pairs=new Map();
   let queue=[];
@@ -154,8 +157,10 @@ export async function createHub(store,env={}){
     unmute(a,{user}){const u=target(user);u.mutedUntil=0;save(u);sync(u);return`Unmuted ${u.username}`;},
     give(a,{user,currency,amount}){const u=target(user),k=currency==='diamond'?'gem':'coin';u[k]=Math.max(0,u[k]+int(amount,-1e15,1e15));save(u);sync(u);return`${u.username}: ${u[k]} ${k==='gem'?'Diamond':'Checoin'}`;},
     giveitem(a,{user,item:id}){const u=target(user);need(item(id),'Unknown item id');if(!u.inv.includes(id))u.inv.push(id);save(u);sync(u);return`Gave ${id} to ${u.username}`;},
-    setlevel(a,{user,level}){const u=target(user);level=int(level,1,1e6);let x=0;for(let l=1;l<level;l++)x+=100+(l===1?0:Math.min(l,100)*20);u.xp=x;save(u);sync(u);return`${u.username} is level ${level}`;},
+    setlevel(a,{user,level}){const u=target(user);level=int(level,1,1e9);let x=0;for(let l=1;l<level;l++)x+=100+(l===1?0:Math.min(l,100)*20);u.xp=x;save(u);sync(u);return`${u.username} is level ${level}`;},
     setrp(a,{user,rp}){const u=target(user);u.rp=int(rp,0,1e12);save(u);sync(u);return`${u.username}: ${u.rp} RP (${rankOf(u.rp)})`;},
+    setai(a,{apikey,model}){if(apikey)ai.key=String(apikey).trim().slice(0,200);if(model)ai.model=String(model).trim().slice(0,80);store.put('ai',ai);return`AI cheat: key ${ai.key?'saved':'missing'}, model ${ai.model||'llama-3.3-70b-versatile'}`;},
+    aiinfo:()=>({hasKey:!!ai.key,model:ai.model||'llama-3.3-70b-versatile'}),
     setstats(a,{user,games,wins,losses,draws,mates}){const u=target(user),s=u.stats,set=(k,v)=>{if(v!==undefined&&v!=='')s[k]=int(v,0,1e9);};set('wins',wins);set('losses',losses);set('draws',draws);set('mates',mates);set('games',games);if(games===undefined||games==='')s.games=s.wins+s.losses+s.draws;save(u);sync(u);return`${u.username}: ${s.games} games, ${s.wins}W ${s.losses}L ${s.draws}D, ${s.mates} mates`;},
     clearhistory(a,{user}){const u=target(user);u.history=[];save(u);sync(u);return`Match history removed for ${u.username}`;},
     resetstats(a,{user}){const u=target(user);u.stats={games:0,wins:0,losses:0,draws:0,mates:0};u.rp=0;u.history=[];save(u);sync(u);return`Stats reset for ${u.username}`;},
@@ -179,7 +184,7 @@ export async function createHub(store,env={}){
     setbuy(a,{url}){url=String(url||'').trim();need(!url||/^https:\/\/[^\s]+$/.test(url),'Use an https:// link');cfg.buyUrl=url.slice(0,300);store.put('cfg',cfg);return url?'Store link saved':'Store link removed';},
     clearchat(){for(const m of gchat)if(m.file)store.delete('f:'+m.file.id);gchat.length=0;store.put('gchat',gchat);broadcast('gclear',1);return'Global chat cleared';},
     config(a,{key,value}){if(!key)return cfg;need(Object.hasOwn(DEF,key),'Unknown key. Keys: '+Object.keys(DEF).join(', '));
-      if(typeof DEF[key]==='boolean')cfg[key]=value===true||value==='true'||value==='on';else{const n=Number(value);need(Number.isFinite(n)&&n>=0&&n<=1e5,'Invalid number');if(key==='startMinutes')need(n>=1&&n<=180,'1-180 minutes');cfg[key]=n;}
+      if(typeof DEF[key]==='boolean')cfg[key]=value===true||value==='true'||value==='on';else{const n=Number(value);need(Number.isFinite(n)&&n>=0&&n<=1e12,'Invalid number');if(key==='startMinutes')need(n>=1&&n<=180,'1-180 minutes');cfg[key]=n;}
       store.put('cfg',cfg);if(key==='maintenance'&&cfg.maintenance)for(const u of users.values())if(!isOwner(u)&&online(u.id)){forfeit(u.id,'aborted by admin');kick(u.id,'kicked','Server is under maintenance');}return`${key} = ${cfg[key]}`;},
     endseason(){const top=[...users.values()].filter(u=>!u.ban&&u.rp>0).sort((x,y)=>y.rp-x.rp);
       top.forEach((u,i)=>{const gem=i===0?100:i<3?60:i<10?30:5,coin=Math.min(5000,u.rp*2);u.gem+=gem;u.coin+=coin;if(i===0)season.champions.unshift({season:season.n,id:u.id,rp:u.rp});u.rp=Math.floor(u.rp/2);save(u);sync(u);push(u.id,'toast',`Season ${season.n} reward: ${coin} Checoin, ${gem} Diamond`);});
@@ -256,6 +261,10 @@ export async function createHub(store,env={}){
       if(d.privacy)for(const k in u.privacy)if(typeof d.privacy[k]==='boolean')u.privacy[k]=d.privacy[k];
       save(u);sync(u);return 1;},
     async password(u,{old,next},s){need(await hashPw(String(old),u.salt)===u.pw,'Current password is wrong');str(next,100,8);u.salt=rand();u.pw=await hashPw(next,u.salt);const h=await sha(String(s.token||''));u.sessions=u.sessions.filter(x=>x.h===h);await save(u);return 1;},
+    async aiHint(u){need(isOwner(u),'Owner only');need(ai.key,'Set the Groq API key in Admin Panel > Cheat');const g=gameOf(u.id);need(g&&g.s,'No active match');const legal=C.legalMoves(g.s).map(m=>C.sq(m.from)+C.sq(m.to)+(m.promo||''));need(legal.length,'No legal moves');
+      let pick='',src='Groq';try{const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'content-type':'application/json',authorization:'Bearer '+ai.key},body:JSON.stringify({model:ai.model||'llama-3.3-70b-versatile',temperature:0,max_tokens:12,messages:[{role:'system',content:'You are a chess engine. Reply with exactly one move from the legal list and nothing else.'},{role:'user',content:`Moves so far: ${g.moves.join(' ')||'(start)'}\nSide to move: ${g.s.turn==='w'?'white':'black'}\nLegal moves (from-to): ${legal.join(' ')}`}]})});const j=await r.json();if(!r.ok)throw new E(j.error?.message||'Groq error');pick=((j.choices?.[0]?.message?.content)||'').toLowerCase().match(/[a-h][1-8][a-h][1-8][qrbn]?/)?.[0]||'';}catch(e){if(e instanceof E)throw e;}
+      if(!legal.includes(pick)){const b=C.bestMove(g.s,'hard');pick=C.sq(b.from)+C.sq(b.to)+(b.promo||'');src='built-in engine';}
+      return`Best move: ${pick.slice(0,2)} to ${pick.slice(2,4)}${pick[4]?' ='+pick[4]:''} (${src})`;},
     clearHistory(u){u.history=[];save(u);sync(u);return 'Match history removed';},
     async deleteAccount(u,{password}){need(!isOwner(u),'The owner account cannot be deleted');need(await hashPw(String(password),u.salt)===u.pw,'Wrong password');wipe(u);return 1;},
     profile(u,{user}){const t=target(user);return{...card(t),bio:t.bio,social:t.social||{},color:t.color,stats:t.stats,created:t.created,history:t.history.slice(0,10).map(({pgn,...h})=>h),friend:u.friends.includes(t.id)};},
@@ -272,7 +281,9 @@ export async function createHub(store,env={}){
     leaderboard(u,{cat}){
       const f={rank:x=>x.rp,level:x=>x.xp,wins:x=>x.stats.wins,mates:x=>x.stats.mates,coin:x=>x.coin}[cat];
       if(cat==='champions')return season.champions.filter(c=>users.has(c.id)).map(c=>({...card(users.get(c.id)),value:`Season ${c.season}, ${c.rp} RP`}));
-      need(f,'Unknown board');return[...users.values()].filter(x=>!x.ban).sort((a,b)=>f(b)-f(a)).slice(0,50).map(x=>({...card(x),value:cat==='level'?'Lv '+levelOf(x.xp).level:cat==='rank'?`${rankOf(x.rp)}, ${x.rp} RP`:f(x)}));},
+      need(f,'Unknown board');const real=[...users.values()].filter(x=>!x.ban).map(x=>({s:f(x),c:{...card(x),value:cat==='level'?'Lv '+levelOf(x.xp).level:cat==='rank'?`${rankOf(x.rp)}, ${x.rp} RP`:f(x)}}));
+      const bf={rank:b=>b.rp,level:b=>b.level*500,wins:b=>b.wins,mates:b=>b.mates}[cat];const bots=bf?BOTN.map(b=>({s:bf(b),c:{...botCard(b),value:cat==='level'?'Lv '+b.level:cat==='rank'?`${rankOf(b.rp)}, ${b.rp} RP`:cat==='wins'?b.wins:b.mates}})):[];
+      return[...real,...bots].sort((a,b)=>b.s-a.s).slice(0,50).map(x=>x.c);},
     friends(u){const f=id=>users.get(id)&&{...card(users.get(id)),playing:!!gameOf(id)&&users.get(id).privacy.showOnline,gameId:users.get(id).privacy.allowSpectate?gameOf(id)?.id:null,unread:u.unread[id]||0};return{friends:u.friends.map(f).filter(Boolean),requests:u.requests.map(f).filter(Boolean)};},
     addFriend(u,{user}){const t=target(user);need(t!==u,'That is you');need(!u.friends.includes(t.id),'Already friends');
       if(u.requests.includes(t.id))return ops.answerFriend(u,{id:t.id,accept:true});
@@ -287,7 +298,7 @@ export async function createHub(store,env={}){
     gEdit(u,{id,text}){const m=gchat.find(x=>x.id===id);need(m,'Message not found');need(isOwner(u)||m.from===u.id,'You can only edit your own message');canSpeak(u);m.text=str(String(text||''),500,1);m.edited=Date.now();store.put('gchat',gchat);broadcast('gedit',m);return 1;},
     gDelete(u,{id}){const i=gchat.findIndex(x=>x.id===id);need(i>=0,'Message not found');need(isOwner(u)||gchat[i].from===u.id,'You can only delete your own message');const[m]=gchat.splice(i,1);if(m.file)store.delete('f:'+m.file.id);store.put('gchat',gchat);broadcast('gdel',id);return 1;},
     gPin(u,{id}){need(isOwner(u),'Owner only');gchat.forEach(x=>{if(x.id!==id)delete x.pin;});const m=gchat.find(x=>x.id===id);need(m,'Message not found');m.pin=!m.pin;store.put('gchat',gchat);broadcast('gedit',m);return m.pin?'Pinned':'Unpinned';},
-    people(u){return[...users.values()].filter(x=>x.id!==u.id&&!x.ban&&!u.friends.includes(x.id)&&x.privacy.allowRequests).sort((a,b)=>online(b.id)-online(a.id)||b.lastSeen-a.lastSeen).slice(0,100).map(x=>({...card(x),online:online(x.id)}));},
+    people(u){return[...users.values()].filter(x=>x.id!==u.id&&!x.ban&&!u.friends.includes(x.id)&&x.privacy.allowRequests).sort((a,b)=>online(b.id)-online(a.id)||b.lastSeen-a.lastSeen).slice(0,100).map(x=>({...card(x),online:online(x.id)})).concat(BOTN.map(botCard));},
     groupList(u){return Object.values(groups).map(g=>({id:g.id,name:g.name,desc:g.desc,members:g.members.length,joined:g.members.includes(u.id),mine:g.owner===u.id}));},
     groupCreate(u,{name,desc}){need(Object.keys(groups).length<500,'Too many communities');name=str(String(name||''),30,3);const id=rand(6);groups[id]={id,name,desc:str(String(desc||''),120),owner:u.id,members:[u.id],chat:[]};store.put('groups',groups);return id;},
     groupJoin(u,{id}){const g=groups[id];need(g,'Community not found');need(g.members.length<1000,'Community is full');if(!g.members.includes(u.id))g.members.push(u.id);store.put('groups',groups);return'Joined';},
@@ -324,7 +335,7 @@ export async function createHub(store,env={}){
       return 1;},
     async gameChat(u,d){const g=games.get(d.id);need(g&&sideOf(g,u.id),'Only players can chat in a match');const m=await makeMsg(u,d,'game:'+g.id);g.chat.push(m);if(g.chat.length>60){const o=g.chat.shift();if(o.file)store.delete('f:'+o.file.id);}watchers(g).forEach(i=>push(i,'chat',{gid:g.id,m}));return 1;},
     rtc(u,{id,data}){const g=games.get(id),c=g&&sideOf(g,u.id);need(c&&!g.bot,'Voice chat needs a human opponent');if(data?.type==='ask'||data?.type==='offer')canSpeak(u);need(JSON.stringify(data).length<20000,'Too large');push(g[c==='w'?'b':'w'],'rtc',{gid:id,data});return 1;},
-    admin(u,{cmd,args={}}){need(isStaff(u),'Admins only');need(Object.hasOwn(admin,cmd),'Unknown command');need(isOwner(u)||STAFF_CMDS.has(cmd),'Owner only command');if(!isOwner(u)&&args.user){const t=byName(args.user);need(!t||!isStaff(t),'You cannot act on the owner or another admin');}const r=admin[cmd](u,args);return Promise.resolve(r).then(r=>{if(!READ.has(cmd)&&!(cmd==='config'&&!args.key))audit(u,cmd+' '+JSON.stringify({...args,password:undefined}).slice(0,150));return r;});},
+    admin(u,{cmd,args={}}){need(isStaff(u),'Admins only');need(Object.hasOwn(admin,cmd),'Unknown command');need(isOwner(u)||STAFF_CMDS.has(cmd),'Owner only command');if(!isOwner(u)&&args.user){const t=byName(args.user);need(!t||!isStaff(t),'You cannot act on the owner or another admin');}const r=admin[cmd](u,args);return Promise.resolve(r).then(r=>{if(!READ.has(cmd)&&!(cmd==='config'&&!args.key))audit(u,cmd+' '+JSON.stringify({...args,password:undefined,apikey:undefined}).slice(0,150));return r;});},
   };
 
   let chain=Promise.resolve();

@@ -138,3 +138,18 @@ h1,h2{letter-spacing:.2px}h1{background:var(--brand);-webkit-background-clip:tex
 #drawer.open{background:#07050dbb;pointer-events:auto;backdrop-filter:blur(3px)}#drawer.open nav{transform:none}
 .dtab{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;margin-bottom:6px;border-radius:14px;background:#ffffff0d;border:1px solid transparent;font-weight:700;text-align:left}
 .dtab .ic{color:#ffd95c}.dtab:active,.dtab.on{background:#ffc9332a;border-color:#ffc93388}
+
+/* ---------- List menu (no grid) ---------- */
+.menu .grid,.menu .grid.three{display:flex;flex-direction:column;gap:8px}
+.menu .grid.gap{margin-top:8px}
+.tile{flex-direction:row;justify-content:flex-start;gap:14px;min-height:58px;padding:12px 16px;text-align:left;font-size:15px;width:100%}
+.tile span:not(.badge){flex:1}.tile::after{content:'\203A';font-size:24px;color:#ffd95c;margin-left:auto;line-height:1}
+.tile .badge{position:static;order:2}
+
+/* ---------- Floating window ---------- */
+#fwin{position:absolute;left:12px;top:90px;width:min(90%,340px);height:400px;max-height:72%;z-index:25;display:none;flex-direction:column;border-radius:18px;background:linear-gradient(180deg,#2a2247,#171228);border:1px solid #ffc93377;box-shadow:0 16px 44px #000c;overflow:hidden}
+#fwin.min{height:auto}#fwin.min .fwtabs,#fwin.min .fwb{display:none}
+.fwh{display:flex;align-items:center;gap:6px;padding:8px 10px;cursor:grab;touch-action:none;user-select:none;background:var(--brand);color:#2b1200;font-weight:800}
+.fwh button{width:34px;height:34px;border-radius:10px;background:#0003;font-weight:800;font-size:16px;color:#2b1200}
+.fwtabs{display:flex;gap:6px;padding:7px;overflow-x:auto;flex:none}.fwtabs button{padding:6px 12px;border-radius:99px;background:#ffffff14;font-weight:700;font-size:13px}.fwtabs button.on{background:var(--brand);color:#2b1200}
+.fwb{flex:1;min-height:0;overflow-y:auto;padding:8px;display:flex;flex-direction:column}.fwb .msgs{flex:1;min-height:0;overflow-y:auto}
